@@ -14,4 +14,4 @@ Agent pada kedua environment bisa dipindah ke posisi manapun. Contoh hasil train
 ### 2. Pada ruang dengan obstacle tambahan
 ![Training ruang 1A dengan osbtacle tambahan](Result/With%20additional%20obstacle/1A/Screenshot_3.png)
 
-Untuk menjalankan program, jalankan terlebih dahulu perintah `pip install requirements.txt` untuk menginstall semua library yang dibutuhkan. Kemudian letakkan agent pada koordinat yang diinginkan. Daftar koordinat agent bisa dilihat pada [koordinat_agent.txt](Program/koordinat_agent.txt).
+Untuk menjalankan program, buat dan aktifkan virtual environment (`.venv`), lalu jalankan perintah `pip install -r requirements.txt` untuk menginstall semua library yang dibutuhkan. Kemudian letakkan agent pada koordinat yang diinginkan. Daftar koordinat agent bisa dilihat pada [koordinat_agent.txt](Program/koordinat_agent.txt).

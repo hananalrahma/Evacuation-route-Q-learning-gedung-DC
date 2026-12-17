@@ -131,6 +131,10 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+pyvenv.cfg
+Scripts/
+Include/
+share/
 
 # Spyder project settings
 .spyderproject
