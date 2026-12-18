@@ -1,5 +1,7 @@
 # Evacuation-route-Q-learning-gedung-DC
 
+**Publikasi Jurnal:** https://doi.org/10.21609/jiki.v17i2.1236
+
 Program simulasi pencarian jalur evakuasi pada Gedung Digital Center UNNES lantai 1 menggunakan algoritma **Q-learning** dan **SARSA** berbasis grid berukuran `50x20`. Lingkungan dan rute hasil pelatihan divisualisasikan secara interaktif dengan **Tkinter**, sedangkan grafik reward dan jumlah langkah per episode ditampilkan menggunakan **Matplotlib**.
 
 ![Denah gedung DC lantai 1](Result/lantai_1_new.jpg)
