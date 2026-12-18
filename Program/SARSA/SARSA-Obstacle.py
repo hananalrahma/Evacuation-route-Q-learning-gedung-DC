@@ -17,29 +17,43 @@ goal_position = (grid_height - 1, grid_width - 1)
 
 # Function to set obstacles in the environment
 def set_obstacle(row, col):
-    environment[row][col] = 1
+    if 0 <= row < grid_height and 0 <= col < grid_width:
+        environment[row][col] = 1
 
 # Function to set the start position of the agent
 def set_start_position(row, col):
     global start_position
+    if not (0 <= row < grid_height and 0 <= col < grid_width):
+        raise ValueError(f"Start position out of bounds: {(row, col)}")
     start_position = (row, col)
     draw_agent_and_goal()
 
 # Function to set the goal position of the agent
 def set_goal_position(row, col):
     global goal_position
+    if not (0 <= row < grid_height and 0 <= col < grid_width):
+        raise ValueError(f"Goal position out of bounds: {(row, col)}")
     goal_position = (row, col)
     draw_agent_and_goal()
 
 # Initialize Q-table
 q_table = [[0] * 4 for _ in range(grid_width * grid_height)]
 
-# Initialize Q-table values
-for row in range(grid_height):
-    for col in range(grid_width):
-        state = row * grid_width + col
-        for action in range(4):
-            q_table[state][action] = 0
+# Function to compute the next state given state and action
+def get_next_state(state, action):
+    row = state // grid_width
+    col = state % grid_width
+
+    if action == 0:  # Up
+        row = max(row - 1, 0)
+    elif action == 1:  # Down
+        row = min(row + 1, grid_height - 1)
+    elif action == 2:  # Left
+        col = max(col - 1, 0)
+    elif action == 3:  # Right
+        col = min(col + 1, grid_width - 1)
+
+    return row * grid_width + col
 
 # Function to choose action using epsilon-greedy policy
 def get_action(state):
@@ -47,7 +61,9 @@ def get_action(state):
     if random.random() < epsilon:
         return random.randint(0, 3)
     else:
-        return q_table[state].index(max(q_table[state]))
+        max_q = max(q_table[state])
+        best_actions = [i for i, q in enumerate(q_table[state]) if q == max_q]
+        return random.choice(best_actions)
        
 # Function to get reward based on the environment
 def get_reward(state, environment):
@@ -70,29 +86,28 @@ def update_q_table(state, action, next_state, next_action, reward):
 def find_shortest_path():
     shortest_path = []
     state = start_position[0] * grid_width + start_position[1]
+    goal_state = goal_position[0] * grid_width + goal_position[1]
     shortest_path.append(state)
+    visited = {state}
 
-    while state != goal_position[0] * grid_width + goal_position[1]:
-        action = get_action(state)
-        row = state // grid_width
-        col = state % grid_width
+    while state != goal_state:
+        action = q_table[state].index(max(q_table[state]))
+        next_state = get_next_state(state, action)
 
-        if action == 0:  # Up
-            row = max(row - 1, 0)
-        elif action == 1:  # Down
-            row = min(row + 1, grid_height - 1)
-        elif action == 2:  # Left
-            col = max(col - 1, 0)
-        elif action == 3:  # Right
-            col = min(col + 1, grid_width - 1)
+        if next_state in visited:
+            print("Warning: Cycle detected while finding shortest path.")
+            break
 
-        state = row * grid_width + col
+        state = next_state
+        visited.add(state)
         shortest_path.append(state)
 
     return shortest_path
+
 # Menghitung jumlah langkah terpendek
-def display_shortest_path_length():
-    shortest_path = find_shortest_path()
+def display_shortest_path_length(shortest_path=None):
+    if shortest_path is None:
+        shortest_path = find_shortest_path()
     shortest_path_length = len(shortest_path) - 1
     
     return shortest_path_length
@@ -159,110 +174,132 @@ def check_convergence(episode_rewards):
             return True
     return False
 
-# Function to train SARSA and find the shortest path
-def train_sarsa():
-    num_episodes = 3000
-    episode_rewards = []
-    episode_steps = []
-    converged_episode = -1
-    
-    start_time = time.process_time()
+is_training = False
 
-    for episode in range(num_episodes):
-        state = start_position[0] * grid_width + start_position[1]
-        done = False
-        episode_reward = 0
-        episode_step = 0
+def draw_shortest_path(shortest_path):
+    # Menggambar rute terpendek di canvas pada main thread
+    canvas.delete("path")
+    cell_width = 20
+    for state in shortest_path:
+        row = state // grid_width
+        col = state % grid_width
+        x1 = col * cell_width + cell_width // 2
+        y1 = row * cell_width + cell_width // 2
+        canvas.create_oval(x1 - 5, y1 - 5, x1 + 5, y1 + 5, fill="blue", tags="path")
+    root.update_idletasks()
 
-        action = get_action(state)
+def show_training_results(shortest_path, episode_rewards, episode_steps, num_episodes):
+    # Menampilkan hasil rute di GUI dan grafik Matplotlib pada main thread
+    global is_training
+    try:
+        draw_shortest_path(shortest_path)
+    finally:
+        is_training = False
+        start_button.config(state=tk.NORMAL)
 
-        while not done:
-            row = state // grid_width
-            col = state % grid_width
-
-            if action == 0:  # Up
-                row = max(row - 1, 0)
-            elif action == 1:  # Down
-                row = min(row + 1, grid_height - 1)
-            elif action == 2:  # Left
-                col = max(col - 1, 0)
-            elif action == 3:  # Right
-                col = min(col + 1, grid_width - 1)
-
-            next_state = row * grid_width + col
-            next_action = get_action(next_state)
-            reward = get_reward(next_state, environment)
-
-            update_q_table(state, action, next_state, next_action, reward)
-
-            state = next_state
-            action = next_action
-
-            episode_reward += reward
-            episode_step += 1
-
-            if row == goal_position[0] and col == goal_position[1]:
-                done = True
-
-        episode_rewards.append(episode_reward)
-        episode_steps.append(episode_step)
-        
-        if check_convergence(episode_rewards) and converged_episode == -1:
-            converged_episode = episode
-            end_time = time.process_time()
-            print("Time to Convergence:", end_time - start_time, "seconds")
-
-            # time.sleep(0.001)
-            
-    shortest_path = find_shortest_path()
-    print("Shortest Path:")
-    print(shortest_path)
-    
-    shortest_path_length = display_shortest_path_length()
-    print("Shortest Path Length:", shortest_path_length)
-
-    print("Converged Episode:", converged_episode)
-    
-    def draw_shortest_path():    
-        canvas.delete("path")
-        cell_width = 20
-        for state in shortest_path:
-            row = state // grid_width
-            col = state % grid_width
-            x1 = col * cell_width + cell_width // 2
-            y1 = row * cell_width + cell_width // 2
-            canvas.create_oval(x1 - 5, y1 - 5, x1 + 5, y1 + 5, fill="blue", tags="path")
-        root.update()
-        # root.after(10, root.update)
-    draw_shortest_path()
-
-    
-
-    # Mengukur CPU time
-    end_time = time.process_time()
-    cpu_time = end_time - start_time
-    print("CPU Time:", cpu_time, "seconds")
-    
-    #grafik terpisah 1
+    # grafik terpisah 1
     plt.figure()
     plt.plot(range(num_episodes), episode_rewards, 'b')
     plt.title('Episode via rewards')
     plt.xlabel('Episode')
     plt.ylabel('Rewards')
-    
-    #grafik terpisah 2
+
+    # grafik terpisah 2
     plt.figure()
     plt.plot(range(num_episodes), episode_steps, 'r')
     plt.title('Episode via steps')
     plt.xlabel('Episode')
     plt.ylabel('Steps')
-    
-    
+
     plt.show()
+
+def reset_training_state():
+    global is_training
+    is_training = False
+    start_button.config(state=tk.NORMAL)
+
+# Function to train SARSA and find the shortest path
+def train_sarsa():
+    for i in range(len(q_table)):
+        q_table[i] = [0] * 4
+
+    num_episodes = 3000
+    max_steps_per_episode = grid_width * grid_height * 100
+    episode_rewards = []
+    episode_steps = []
+    converged_episode = -1
+    start_state = start_position[0] * grid_width + start_position[1]
+    goal_state = goal_position[0] * grid_width + goal_position[1]
+
+    start_time = time.process_time()
+
+    try:
+        for episode in range(num_episodes):
+            state = start_state
+            done = False
+            episode_reward = 0
+            episode_step = 0
+
+            action = get_action(state)
+
+            while not done and episode_step < max_steps_per_episode:
+                next_state = get_next_state(state, action)
+                next_action = get_action(next_state)
+                reward = get_reward(next_state, environment)
+
+                update_q_table(state, action, next_state, next_action, reward)
+
+                state = next_state
+                action = next_action
+
+                episode_reward += reward
+                episode_step += 1
+
+                if state == goal_state:
+                    done = True
+
+            episode_rewards.append(episode_reward)
+            episode_steps.append(episode_step)
+
+            if check_convergence(episode_rewards) and converged_episode == -1:
+                converged_episode = episode
+                end_time = time.process_time()
+                print("Time to Convergence:", end_time - start_time, "seconds")
+
+        shortest_path = find_shortest_path()
+        print("Shortest Path:")
+        print(shortest_path)
+
+        shortest_path_length = display_shortest_path_length(shortest_path)
+        print("Shortest Path Length:", shortest_path_length)
+
+        print("Converged Episode:", converged_episode)
+
+        # Mengukur CPU time
+        end_time = time.process_time()
+        cpu_time = end_time - start_time
+        print("CPU Time:", cpu_time, "seconds")
+
+        try:
+            root.after(0, show_training_results, shortest_path, episode_rewards, episode_steps, num_episodes)
+        except tk.TclError:
+            pass
+    except Exception:
+        try:
+            root.after(0, reset_training_state)
+        except tk.TclError:
+            pass
+        raise
 
 def start_training():
     # Memulai proses pelatihan dalam thread terpisah
-    training_thread = threading.Thread(target=train_sarsa)
+    global is_training
+    if is_training:
+        return
+    is_training = True
+    start_button.config(state=tk.DISABLED)
+    canvas.delete("path")
+    training_thread = threading.Thread(target=train_sarsa, daemon=True)
     training_thread.start()
     
 
@@ -322,7 +359,7 @@ obstacles = [
 
 for obstacle in obstacles:
     row, col = obstacle
-    if row < grid_height and col < grid_width:
+    if 0 <= row < grid_height and 0 <= col < grid_width:
         set_obstacle(row, col)
 
 
