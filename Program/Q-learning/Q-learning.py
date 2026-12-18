@@ -195,7 +195,7 @@ def show_training_results(shortest_path, episode_rewards, episode_steps, num_epi
         draw_shortest_path(shortest_path)
     finally:
         is_training = False
-        start_button.config(state=tk.NORMAL)
+        start_button.config(state=tk.NORMAL, text="Start Training")
 
     # grafik terpisah 1
     plt.figure()
@@ -213,10 +213,13 @@ def show_training_results(shortest_path, episode_rewards, episode_steps, num_epi
 
     plt.show()
 
+def update_training_progress(episode, num_episodes):
+    start_button.config(text=f"Training... ({episode}/{num_episodes})")
+
 def reset_training_state():
     global is_training
     is_training = False
-    start_button.config(state=tk.NORMAL)
+    start_button.config(state=tk.NORMAL, text="Start Training")
 
 def train_q_learning():
     # Melatih Q-learning untuk mencari jalur terpendek
@@ -263,6 +266,12 @@ def train_q_learning():
                 elapsed_time = end_time - start_time
                 print("Time to Convergence:", elapsed_time, "seconds")
 
+            if (episode + 1) % 100 == 0 or episode == 0:
+                try:
+                    root.after(0, update_training_progress, episode + 1, num_episodes)
+                except tk.TclError:
+                    return
+
         # Menampilkan Q-table setelah training selesai
         # display_shortest_q_table()
 
@@ -298,7 +307,7 @@ def start_training():
     if is_training:
         return
     is_training = True
-    start_button.config(state=tk.DISABLED)
+    start_button.config(state=tk.DISABLED, text="Training... (0/3000)")
     canvas.delete("path")
     training_thread = threading.Thread(target=train_q_learning, daemon=True)
     training_thread.start()
